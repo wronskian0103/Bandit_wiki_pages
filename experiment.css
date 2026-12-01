@@ -10,7 +10,29 @@ html[data-theme=dark] .lab-page {
   --lab-uniform: #c7b6fa;
 }
 .lab-header {margin-bottom: 26px}
-.lab-header h1 {margin-bottom: 10px}
+.lab-header h2 {margin: 0 0 10px}
+.lab-page > h1 {margin-bottom: 14px}
+.lab-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  padding-bottom: 18px;
+  margin: 0 0 24px;
+  border-bottom: 1px solid var(--border);
+}
+.lab-navigation a {
+  padding: 5px 11px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-size: .9rem;
+  line-height: 1.45;
+  text-decoration: none;
+}
+.lab-navigation a:hover, .lab-navigation a:focus-visible {border-color: var(--accent); color: var(--accent)}
+.lab-navigation a[aria-current] {background: var(--accent-soft); color: var(--accent); border-color: var(--accent); font-weight: 600}
+.lab-reading {margin-top: 24px; padding-top: 14px; border-top: 1px solid var(--border); font-size: .9rem}
+.lab-reading strong {margin-right: .5em}
 .lab-header .page-lead {max-width: 780px}
 .lab-workbench {
   display: grid;

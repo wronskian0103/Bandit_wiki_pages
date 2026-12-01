@@ -7,9 +7,9 @@
     uniform: {name: 'Uniform random', short: 'Uniform', dash: '2 4'}
   };
 
-  function render() {
-    return `<div class="page lab-page">
-      <header class="lab-header"><h1>Bandit experiment lab</h1>
+  function renderBernoulli() {
+    return `<div>
+      <header class="lab-header"><h2>Bernoulli policy comparison</h2>
         <p class="page-lead">How much reward does exploration cost? Compare policies on the same Bernoulli arms, then inspect which arms they chose.</p>
         <p class="lab-first-try">Try <strong>Equal arms</strong> and run the experiment. Every choice then has zero pseudo-regret, even though the observed rewards can differ.</p>
       </header>
@@ -151,7 +151,7 @@
     </div>`;
   }
 
-  function mount(root) {
+  function mountBernoulli(root) {
     const form = root.querySelector('#lab-form');
     const status = root.querySelector('#lab-status');
     const error = root.querySelector('#lab-error');
@@ -223,6 +223,45 @@
     run();
   }
 
-  window.BanditLab = {render, mount};
+  const experiments = new Map([
+    ['', {label: 'Bernoulli policies', render: renderBernoulli, mount: mountBernoulli}],
+    ['stopping-bias', {label: 'Optional stopping', ...window.BanditSampling.stopping}],
+    ['etc-budget', {label: 'ETC exploration budget', ...window.BanditSampling.etc}],
+    ['ucb-moss', {label: 'UCB vs. MOSS', ...window.BanditComparisons.moss}],
+    ['adversarial-tails', {label: 'Exp3 vs. Exp3-IX', ...window.BanditComparisons.adversarial}],
+    ['linear-transfer', {label: 'Linear bandit geometry', ...window.BanditLinear}]
+  ]);
+
+  const relatedArticles = {
+    'stopping-bias': [['adaptive-sampling-and-confidence-bounds', 'Adaptive sampling and confidence bounds']],
+    'etc-budget': [['the-explore-then-commit-algorithm', 'The explore-then-commit algorithm']],
+    'ucb-moss': [['the-upper-confidence-bound-algorithm-minimax-optimality', 'Minimax optimality and MOSS']],
+    'adversarial-tails': [['the-exp3-algorithm', 'Exp3'], ['the-exp3-ix-algorithm', 'Exp3-IX']],
+    'linear-transfer': [['stochastic-linear-bandits', 'Stochastic linear bandits'], ['confidence-bounds-for-least-squares-estimators', 'Confidence bounds for least squares']]
+  };
+
+  function render(slug = '') {
+    const selected = experiments.get(slug);
+    const links = [...experiments].map(([key, panel]) => {
+      const href = key ? '#/experiments/' + key : '#/experiments';
+      return `<a href="${href}"${key === slug ? ' aria-current="page"' : ''}>${panel.label}</a>`;
+    }).join('');
+    const content = selected ? selected.render() : '<h2>Experiment not found</h2><p>Choose an experiment above to open it.</p>';
+    const reading = selected && relatedArticles[slug];
+    const footer = reading ? `<footer class="lab-reading"><strong>Related reading</strong> ${reading.map(([id, name]) => `<a href="#/article/${id}">${name}</a>`).join(' · ')}</footer>` : '';
+    return `<div class="page lab-page"><h1>Bandit experiment lab</h1>
+      <nav class="lab-navigation" aria-label="Bandit experiments">${links}</nav>
+      <section id="lab-experiment">${content}</section>${footer}</div>`;
+  }
+
+  function mount(root, slug = '') {
+    experiments.get(slug)?.mount(root.querySelector('#lab-experiment'));
+  }
+
+  function title(slug = '') {
+    return slug ? (experiments.get(slug)?.label || 'Experiment not found') : 'Bandit lab';
+  }
+
+  window.BanditLab = {render, mount, title};
 })();
 

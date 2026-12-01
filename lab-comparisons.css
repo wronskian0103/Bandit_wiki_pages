@@ -1,0 +1,10 @@
+.comparison-workbench .lab-panel h3 {
+  margin: 0 0 .75rem;
+  color: var(--ink);
+  font-size: 1.15rem;
+  line-height: 1.35;
+}
+.comparison-workbench .lab-number-grid { margin-bottom: 1rem; }
+.comparison-workbench .lab-overview p { line-height: 1.55; }
+.comparison-workbench .lab-method p:last-child { margin-bottom: 0; }
+.comparison-workbench .lab-number-grid input { min-width: 0; box-sizing: border-box; }

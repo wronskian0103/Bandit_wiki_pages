@@ -4,11 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#174b43">
-  <meta name="description" content="Team 333’s study notes on stochastic, adversarial, and linear bandits, with proofs and an interactive Bernoulli bandit experiment.">
+  <meta name="description" content="Team 333’s study notes on stochastic, adversarial, and linear bandits, with proofs and six interactive bandit experiments.">
   <title>Bandit Algorithms · Study Wiki</title>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="experiment.css">
+  <link rel="stylesheet" href="lab-sampling.css">
+  <link rel="stylesheet" href="lab-comparisons.css">
+  <link rel="stylesheet" href="lab-linear.css">
   <script>
     try { document.documentElement.dataset.theme = localStorage.getItem('bandit-theme') || 'light'; } catch (_) {}
     window.MathJax = {
@@ -41,6 +44,9 @@
   </script>
   <script defer src="content.js"></script>
   <script defer src="experiment-engine.js"></script>
+  <script defer src="lab-sampling.js"></script>
+  <script defer src="lab-comparisons.js"></script>
+  <script defer src="lab-linear.js"></script>
   <script defer src="experiment-ui.js"></script>
   <script defer src="app.js"></script>
   <script defer src="vendor/mathjax/tex-chtml.js"></script>
@@ -76,7 +82,7 @@
         </div>
       </header>
       <main id="main" tabindex="-1"><p class="loading-message">Opening the study wiki…</p></main>
-      <noscript><p class="callout">Enable JavaScript to browse this wiki. The original notes are available in <a href="https://github.com/wronskian0103/Bandit_wiki/blob/8185982dc4aeb451f09cb5f430da41a2cfdd979b/main.tex">main.tex</a>.</p></noscript>
+      <noscript><p class="callout">Enable JavaScript to browse this wiki. The original notes are available in <a href="https://github.com/wronskian0103/Bandit_wiki/blob/8f210e7ee8495b7119aa8ee0320b1cf12c8cd0a2/main.tex">main.tex</a>.</p></noscript>
     </div>
   </div>
   <dialog class="search-dialog" id="search-dialog" aria-label="Search the wiki">

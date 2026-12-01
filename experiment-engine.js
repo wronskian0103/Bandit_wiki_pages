@@ -2,8 +2,8 @@
 (() => {
   'use strict';
 
-  const policyIds = ['ucb', 'etc', 'uniform'];
-  const policyStreamTags = { ucb: 0x77637102, etc: 0x82714447, uniform: 0xe3238275 };
+  const policyIds = ['ucb', 'etc', 'uniform', 'moss'];
+  const policyStreamTags = { ucb: 0x77637102, etc: 0x82714447, uniform: 0xe3238275, moss: 0x6d6f7373 };
   const rewardStreamTag = 0x613d2529;
   const wordRange = 0x100000000;
 
@@ -25,7 +25,7 @@
     if (!Array.isArray(policies) || !policies.length ||
         !Array.from(policies).every(id => policyIds.includes(id)) ||
         new Set(policies).size !== policies.length) {
-      throw new RangeError('Choose one or more distinct policies from ucb, etc, and uniform.');
+      throw new RangeError('Choose one or more distinct policies from ucb, etc, uniform, and moss.');
     }
   }
 
@@ -115,13 +115,17 @@
       };
     }
 
-    // UCB(delta) in the notes, with delta = horizon^(-2).
-    const confidence = 4 * Math.log(horizon);
+    // UCB(delta) uses delta = n^(-2). MOSS uses log_+(n / (k s)).
+    const bonus = new Float64Array(horizon + 1);
+    for (let s = 1; s <= horizon; s++) {
+      const logTerm = id === 'moss' ? Math.max(0, Math.log(horizon / (k * s))) : Math.log(horizon);
+      bonus[s] = Math.sqrt(4 * logTerm / s);
+    }
     return () => {
       for (let i = 0; i < k; i++) {
         scores[i] = pulls[i] === 0
           ? Infinity
-          : successes[i] / pulls[i] + Math.sqrt(confidence / pulls[i]);
+          : successes[i] / pulls[i] + bonus[pulls[i]];
       }
       return chooseMaximum(scores, nextWord);
     };
@@ -174,5 +178,56 @@
     return { results };
   }
 
-  window.BanditExperiment = Object.freeze({ run });
+  // Both policies see the same reward table and use the same random quantile
+  // each round. Each policy updates only from its own selected arm.
+  function switchingStep(logWeights, eta, gamma, winningArm, roundSeed) {
+    const smaller = logWeights[0] <= logWeights[1] ? 0 : 1;
+    const larger = 1 - smaller;
+    const odds = Math.exp(logWeights[smaller] - logWeights[larger]);
+    const smallerP = odds / (1 + odds);
+    const nextWord = makeWordStream(roundSeed);
+    // Put arm 0 on the lower end of the unit interval even when it has the
+    // larger probability. Sampling the smaller tail avoids rounding 1-p to 1.
+    const tailWord = smaller === 0 ? nextWord : () => (~nextWord()) >>> 0;
+    const arm = drawReward(smallerP, tailWord) ? smaller : larger;
+    const loss = Number(arm !== winningArm);
+    if (loss) {
+      const probability = arm === smaller ? smallerP : 1 / (1 + odds);
+      logWeights[arm] -= eta / (probability + gamma);
+    }
+    return loss;
+  }
+
+  function runSwitching({ horizon, firstPhase, repetitions, seed }) {
+    checkInteger(horizon, 2, 2000, 'Horizon');
+    checkInteger(firstPhase, 1, horizon - 1, 'First-phase length');
+    checkInteger(repetitions, 1, 500, 'Repetitions');
+    checkInteger(seed, 0, 0xffffffff, 'Seed');
+    const eta = Math.sqrt(Math.log(2) / horizon);
+    const bestFixedLoss = Math.min(firstPhase, horizon - firstPhase);
+    const results = ['Exp3', 'Exp3-IX'].map((name, i) => ({
+      name, gamma: i === 0 ? 0 : eta / 2, regrets: []
+    }));
+    for (let repetition = 0; repetition < repetitions; repetition++) {
+      const nextRound = makeWordStream(mix(seed + repetition));
+      const weights = [[0, 0], [0, 0]];
+      const losses = [0, 0];
+      for (let t = 0; t < horizon; t++) {
+        const winningArm = t < firstPhase ? 0 : 1;
+        const roundSeed = nextRound();
+        for (let i = 0; i < results.length; i++) {
+          losses[i] += switchingStep(weights[i], eta, results[i].gamma, winningArm, roundSeed);
+        }
+      }
+      results.forEach((result, i) => result.regrets.push(losses[i] - bestFixedLoss));
+    }
+    for (const result of results) {
+      const sorted = result.regrets.slice().sort((a, b) => a - b);
+      result.mean = sorted.reduce((sum, value) => sum + value, 0) / repetitions;
+      result.p95 = sorted[Math.ceil(0.95 * repetitions) - 1];
+    }
+    return { eta, bestFixedLoss, results };
+  }
+
+  window.BanditExperiment = Object.freeze({ run, runSwitching });
 })();
